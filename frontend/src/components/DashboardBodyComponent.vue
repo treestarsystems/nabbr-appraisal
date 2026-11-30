@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
-import { ref, inject, toRaw, onMounted, Ref } from 'vue';
+import { ref, inject, toRaw, onMounted, computed, Ref } from 'vue';
 import { useAuthStore } from '../stores/authStore';
 import { getAppraisalChartHelper, getAppraisalChartAllHelper } from '../helpers/chartHelper';
 import { SwalToastErrorHelper, SwalConfirmationDeleteAppraisalHelper } from '../helpers/sweetalertHelper';
@@ -12,6 +12,14 @@ const swal: any = inject('$swal');
 const authStore = useAuthStore();
 const chartDataAll = ref<Chart[]>();
 const chartData = ref<Chart>();
+// Newest appraisal first; unparseable dates sort last.
+const sortedCharts = computed(() =>
+  [...(chartDataAll.value ?? [])].sort((a, b) => {
+    const dateA = Date.parse(a.appraisalInformation?.date);
+    const dateB = Date.parse(b.appraisalInformation?.date);
+    return (Number.isNaN(dateB) ? -Infinity : dateB) - (Number.isNaN(dateA) ? -Infinity : dateA) || 0;
+  }),
+);
 const token = toRaw(authStore.getState as UserState)?.token as string;
 
 async function deleteAppraisal(appraisalId: string, message: string) {
@@ -372,7 +380,7 @@ onMounted(async () => {
                   </tr>
                 </thead>
                 <tbody>
-                  <template v-for="chart in chartDataAll">
+                  <template v-for="chart in sortedCharts" :key="chart.appraisalId">
                     <tr>
                       <td class="align-middle">
                         <div class="d-flex justify-content-center">
